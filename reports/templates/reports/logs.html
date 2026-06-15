@@ -1,0 +1,23 @@
+{% extends "reports/base.html" %}
+{% block title %}Logs · FinanceReport Auto{% endblock %}
+
+{% block content %}
+<div class="view-head">
+  <div>
+    <h1>System log monitor</h1>
+    <p>Live application events — imports, exports, edits and tax calculations.</p>
+  </div>
+  <div class="toolbar">
+    <select class="input" id="logLevel" style="width:auto">
+      <option value="all">All levels</option>
+      <option value="info">Info</option>
+      <option value="warn">Warn</option>
+      <option value="error">Error</option>
+      <option value="debug">Debug</option>
+    </select>
+    <button class="btn sm primary" id="logLive">● Live tail on</button>
+  </div>
+</div>
+
+<div class="log-stream" id="logStream"><div class="empty">Loading…</div></div>
+{% endblock %}

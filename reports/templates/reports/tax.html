@@ -1,0 +1,74 @@
+{% extends "reports/base.html" %}
+{% load finance_extras %}
+{% block title %}Tax · FinanceReport Auto{% endblock %}
+
+{% block content %}
+{% with sym=currency_symbol %}
+<div class="view-head">
+  <div>
+    <h1>Tax calculator</h1>
+    <p>Flat or progressive income tax, plus VAT estimate.</p>
+  </div>
+</div>
+
+<div class="grid two-grid">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Calculate</h3></div>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <div class="field"><label>Taxable amount ({{ base_currency }})</label>
+        <input class="input" name="taxable" type="number" step="0.01" value="{{ result.taxable_base|default:'100000' }}" /></div>
+      <div class="field"><label>Method</label>
+        <select class="input" name="method" id="taxMethod">
+          <option value="flat" {% if result.method == 'flat' %}selected{% endif %}>Flat rate</option>
+          <option value="progressive" {% if result.method == 'progressive' %}selected{% endif %}>Progressive brackets</option>
+        </select>
+      </div>
+      <div class="field" id="rateField"><label>Flat rate (%)</label>
+        <input class="input" name="rate" type="number" step="0.1" value="20" /></div>
+      <div><button class="btn primary" type="submit"><svg width="16" height="16"><use href="#icon-calc"/></svg> Calculate</button></div>
+    </form>
+
+    {% if result %}
+    <div class="card" style="margin-top:18px;padding:16px;background:var(--surface-2)">
+      <div class="spread"><span class="muted">Taxable base</span><b class="mono">{{ result.taxable_base|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Tax due</span><b class="mono" style="color:var(--neg)">{{ result.amount|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Effective rate</span><span class="tag muted">{{ result.effective_rate|pct }}</span></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Net after tax</span><b class="mono" style="color:var(--pos)">{{ result.net_after|money:sym }}</b></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% if report %}
+    <div class="card card-pad">
+      <div class="card-head"><h3>Current period — {{ period.label }}</h3><span class="hint">{{ report.tax.profile }}</span></div>
+      <div class="spread"><span class="muted">Net before tax</span><b class="mono">{{ report.statement.net_before_tax|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Income tax</span><b class="mono">{{ report.tax.amount|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Effective rate</span><span class="tag muted">{{ report.tax.effective_rate|pct }}</span></div>
+      {% if report.tax.vat %}<div class="spread" style="margin-top:8px"><span class="muted">VAT estimate ({{ report.tax.vat_rate|pct }})</span><b class="mono">{{ report.tax.vat|money:sym }}</b></div>{% endif %}
+      <div class="spread" style="margin-top:8px"><span class="muted">Net after tax</span><b class="mono" style="color:var(--pos)">{{ report.net_after_tax|money:sym }}</b></div>
+    </div>
+    {% endif %}
+    <div class="card card-pad">
+      <div class="card-head"><h3>Tax profiles</h3><span class="hint">{{ profiles|length }}</span></div>
+      <table class="statement">
+        <tr class="group"><td>Profile</td><td>Detail</td></tr>
+        {% for p in profiles %}
+        <tr><td>{{ p.name }}{% if p.is_default %} <span class="chip auto">default</span>{% endif %}</td>
+          <td class="muted">{% if p.method == 'flat' %}Flat {{ p.flat_rate|pct }}{% else %}Progressive{% endif %} · VAT {{ p.vat_rate|pct }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var m = document.getElementById('taxMethod'), rf = document.getElementById('rateField');
+    function sync() { rf.style.display = m.value === 'progressive' ? 'none' : ''; }
+    if (m) { m.addEventListener('change', sync); sync(); }
+  })();
+</script>
+{% endwith %}
+{% endblock %}

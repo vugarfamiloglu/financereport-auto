@@ -1,0 +1,75 @@
+{% extends "reports/base.html" %}
+{% load finance_extras %}
+{% block title %}Settings · FinanceReport Auto{% endblock %}
+
+{% block content %}
+<div class="view-head">
+  <div>
+    <h1>Settings</h1>
+    <p>Company profile, branding, currencies and tax configuration.</p>
+  </div>
+</div>
+
+<div class="grid two-grid">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Company & branding</h3></div>
+    <form method="post" enctype="multipart/form-data" class="stack">
+      {% csrf_token %}
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Name</label>{{ form.name }}</div>
+        <div class="field"><label>Legal name</label>{{ form.legal_name }}</div>
+        <div class="field"><label>Tax ID</label>{{ form.tax_id }}</div>
+        <div class="field"><label>Base currency</label>{{ form.base_currency }}</div>
+        <div class="field" style="grid-column:span 2"><label>Address</label>{{ form.address }}</div>
+        <div class="field"><label>Signatory name</label>{{ form.signatory_name }}</div>
+        <div class="field"><label>Signatory title</label>{{ form.signatory_title }}</div>
+        <div class="field"><label>Logo</label>{{ form.logo }}{% if form.instance.logo %}<img src="{{ form.instance.logo.url }}" style="height:30px;margin-top:6px;border-radius:6px" alt="logo"/>{% endif %}</div>
+        <div class="field"><label>Signature</label>{{ form.signature }}{% if form.instance.signature %}<img src="{{ form.instance.signature.url }}" style="height:26px;margin-top:6px" alt="signature"/>{% endif %}</div>
+      </div>
+      <div><button class="btn primary" name="save_company" value="1" type="submit">Save company</button></div>
+    </form>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="card-head"><h3>Currencies</h3><span class="hint">vs base</span></div>
+      <table class="statement">
+        <tr class="group"><td>Code</td><td>Symbol</td><td class="r">Rate → base</td></tr>
+        {% for r in rates %}<tr><td class="mono">{{ r.code }}</td><td>{{ r.symbol }}</td><td class="r">{{ r.rate_to_base }}</td></tr>{% endfor %}
+      </table>
+      <form method="post" class="row" style="margin-top:14px;flex-wrap:wrap">
+        {% csrf_token %}
+        <input class="input" name="code" placeholder="EUR" maxlength="3" style="width:80px" />
+        <input class="input" name="symbol" placeholder="€" maxlength="4" style="width:64px" />
+        <input class="input" name="rate" placeholder="1.08" type="number" step="0.0001" style="width:110px" />
+        <button class="btn sm" name="save_rate" value="1" type="submit">Set rate</button>
+      </form>
+    </div>
+
+    <div class="card card-pad">
+      <div class="card-head"><h3>Tax profiles</h3></div>
+      <table class="statement">
+        {% for p in profiles %}
+        <tr><td>{{ p.name }}{% if p.is_default %} <span class="chip auto">default</span>{% endif %}</td>
+          <td class="r muted">{% if p.method == 'flat' %}Flat {{ p.flat_rate|pct }}{% else %}Progressive{% endif %} · VAT {{ p.vat_rate|pct }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card card-pad" style="margin-top:18px">
+  <div class="card-head"><h3>Categorization rules</h3><span class="hint">{{ rules|length }} keyword rules</span></div>
+  <div class="table-wrap">
+    <table class="rt" data-rt="rules">
+      <colgroup><col style="width:160px"/><col style="width:100px"/><col style="width:180px"/><col style="width:160px"/><col style="width:90px"/></colgroup>
+      <thead><tr><th>Keyword</th><th>Kind</th><th>Category</th><th>Cash-flow</th><th>Priority</th></tr></thead>
+      <tbody>
+        {% for r in rules %}
+        <tr><td class="mono">{{ r.keyword }}</td><td><span class="pill {{ r.kind }}">{{ r.kind }}</span></td><td>{{ r.category }}</td><td class="muted">{{ r.cash_flow_section }}</td><td class="mono">{{ r.priority }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

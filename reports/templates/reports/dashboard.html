@@ -1,0 +1,111 @@
+{% extends "reports/base.html" %}
+{% load finance_extras %}
+{% block title %}Dashboard · FinanceReport Auto{% endblock %}
+
+{% block content %}
+{% with sym=currency_symbol %}
+<div class="view-head">
+  <div>
+    <h1>Financial Overview</h1>
+    <p>{{ company.name }} · {{ period.label }} · base currency {{ base_currency }}</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn sm" href="{% url 'export_excel' %}?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}"><svg width="16" height="16"><use href="#icon-download"/></svg> Excel</a>
+    <a class="btn sm gold" href="{% url 'export_pdf' %}?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}"><svg width="16" height="16"><use href="#icon-file"/></svg> PDF</a>
+  </div>
+</div>
+
+<div class="grid kpi-grid" style="margin-bottom:18px">
+  <div class="card kpi">
+    <div class="kpi-top"><div class="kpi-icon"><svg><use href="#icon-trend"/></svg></div></div>
+    <div class="kpi-label">Total income</div>
+    <div class="kpi-value">{{ report.kpis.total_income|money:sym }}</div>
+    <span class="tag muted">{{ report.kpis.transactions }} transactions</span>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-top"><div class="kpi-icon" style="background:var(--neg-soft);color:var(--neg)"><svg><use href="#icon-wallet"/></svg></div></div>
+    <div class="kpi-label">Total expense</div>
+    <div class="kpi-value">{{ report.kpis.total_expense|money:sym }}</div>
+    <span class="tag muted">incl. tax {{ report.kpis.tax|money:sym }}</span>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-top"><div class="kpi-icon gold"><svg><use href="#icon-coins"/></svg></div></div>
+    <div class="kpi-label">Net profit (after tax)</div>
+    <div class="kpi-value {{ report.kpis.net_after_tax|signclass }}">{{ report.kpis.net_after_tax|money:sym }}</div>
+    <span class="tag {% if report.kpis.net_before_tax >= 0 %}pos{% else %}neg{% endif %}">before tax {{ report.kpis.net_before_tax|money:sym }}</span>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-top"><div class="kpi-icon"><svg><use href="#icon-gauge"/></svg></div></div>
+    <div class="kpi-label">Net margin</div>
+    <div class="kpi-value {{ report.kpis.net_margin|signclass }}">{{ report.kpis.net_margin|pct }}</div>
+    <span class="tag muted">cash Δ {{ report.kpis.cash_net_change|money:sym }}</span>
+  </div>
+</div>
+
+<div class="grid two-grid" style="margin-bottom:18px">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Income vs expense trend</h3><span class="hint">{{ period.year }} · monthly</span></div>
+    <div class="chart-box h-lg"><canvas id="chartTrend"></canvas></div>
+  </div>
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="card-head"><h3>Tax</h3><span class="hint">{{ report.tax.profile }}</span></div>
+      <div class="spread"><span class="muted">Taxable base</span><b class="mono">{{ report.tax.taxable_base|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Tax due</span><b class="mono">{{ report.tax.amount|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Effective rate</span><span class="tag muted">{{ report.tax.effective_rate|pct }}</span></div>
+      {% if report.tax.vat %}<div class="spread" style="margin-top:8px"><span class="muted">VAT ({{ report.tax.vat_rate|pct }})</span><b class="mono">{{ report.tax.vat|money:sym }}</b></div>{% endif %}
+    </div>
+    <div class="card card-pad">
+      <div class="card-head"><h3>Balance sheet</h3><span class="hint">{% if report.balance.as_of %}as of {{ report.balance.as_of }}{% else %}—{% endif %}</span></div>
+      <div class="spread"><span class="muted">Total assets</span><b class="mono">{{ report.balance.total_assets|money:sym }}</b></div>
+      <div class="spread" style="margin-top:8px"><span class="muted">Liabilities + equity</span><b class="mono">{{ report.balance.total_liabilities|add:report.balance.total_equity|money:sym }}</b></div>
+      <div style="margin-top:10px">
+        {% if report.balance.balanced %}<span class="balanced ok"><svg width="14" height="14"><use href="#icon-scale"/></svg> Balanced</span>
+        {% else %}<span class="balanced off"><svg width="14" height="14"><use href="#icon-scale"/></svg> Out of balance</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid half-grid" style="margin-bottom:18px">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Income statement</h3><span class="hint">{{ period.label }}</span></div>
+    <table class="statement">
+      <tr class="group"><td>Income</td><td class="r">{{ sym }}</td></tr>
+      {% for i in report.statement.income %}<tr><td>{{ i.category }}</td><td class="r">{{ i.amount|money:sym }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total income</td><td class="r">{{ report.statement.total_income|money:sym }}</td></tr>
+      <tr class="group"><td>Expenses</td><td class="r"></td></tr>
+      {% for e in report.statement.expense %}<tr><td>{{ e.category }}</td><td class="r">{{ e.amount|money:sym }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total expense</td><td class="r">{{ report.statement.total_expense|money:sym }}</td></tr>
+      <tr class="grand"><td>Net profit after tax</td><td class="r">{{ report.net_after_tax|money:sym }}</td></tr>
+    </table>
+  </div>
+  <div class="card card-pad">
+    <div class="card-head"><h3>Expense breakdown</h3><span class="hint">by category</span></div>
+    <div class="chart-box h-md"><canvas id="chartExpense"></canvas></div>
+  </div>
+</div>
+
+<div class="grid half-grid">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Cash flow</h3><span class="hint">net change {{ report.cash.net_change|money:sym }}</span></div>
+    <div class="chart-box h-md"><canvas id="chartCash"></canvas></div>
+  </div>
+  <div class="card card-pad">
+    <div class="card-head"><h3>Balance sheet detail</h3><span class="hint">{{ base_currency }}</span></div>
+    <table class="statement">
+      <tr class="group"><td>Assets</td><td class="r"></td></tr>
+      {% for a in report.balance.assets %}<tr><td>{{ a.name }}</td><td class="r">{{ a.amount|money:sym }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total assets</td><td class="r">{{ report.balance.total_assets|money:sym }}</td></tr>
+      <tr class="group"><td>Liabilities</td><td class="r"></td></tr>
+      {% for l in report.balance.liabilities %}<tr><td>{{ l.name }}</td><td class="r">{{ l.amount|money:sym }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total liabilities</td><td class="r">{{ report.balance.total_liabilities|money:sym }}</td></tr>
+      <tr class="group"><td>Equity</td><td class="r"></td></tr>
+      {% for eq in report.balance.equity %}<tr><td>{{ eq.name }}</td><td class="r">{{ eq.amount|money:sym }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total equity</td><td class="r">{{ report.balance.total_equity|money:sym }}</td></tr>
+    </table>
+  </div>
+</div>
+{% endwith %}
+{{ charts|json_script:"charts-data" }}
+{% endblock %}

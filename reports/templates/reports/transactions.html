@@ -1,0 +1,94 @@
+{% extends "reports/base.html" %}
+{% load finance_extras %}
+{% block title %}Transactions · FinanceReport Auto{% endblock %}
+
+{% block content %}
+{% with sym=currency_symbol %}
+<div class="view-head">
+  <div>
+    <h1>Transactions</h1>
+    <p>{{ period.label }} · {{ page.paginator.count }} entries · drag column edges to resize</p>
+  </div>
+  <form class="toolbar" method="get">
+    <input type="hidden" name="kind" value="{{ period.kind }}" />
+    <input type="hidden" name="year" value="{{ period.year }}" />
+    <input type="hidden" name="index" value="{{ period.index }}" />
+    <div class="search">
+      <svg><use href="#icon-search"/></svg>
+      <input class="input" name="q" value="{{ search }}" placeholder="Search description…" />
+    </div>
+    <select class="input" name="k" onchange="this.form.submit()" style="width:auto">
+      <option value="">All kinds</option>
+      <option value="income" {% if filter_kind == 'income' %}selected{% endif %}>Income</option>
+      <option value="expense" {% if filter_kind == 'expense' %}selected{% endif %}>Expense</option>
+    </select>
+    <select class="input" name="cat" onchange="this.form.submit()" style="width:auto">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {% if filter_cat == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+    <button class="btn sm" type="submit">Filter</button>
+  </form>
+</div>
+
+<details class="card card-pad" style="margin-bottom:18px">
+  <summary style="cursor:pointer;font-weight:600;font-family:var(--font-display)">+ Add transaction manually</summary>
+  <form method="post" style="margin-top:16px">
+    {% csrf_token %}
+    <input type="hidden" name="return_qs" value="{{ request.GET.urlencode }}" />
+    <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="field"><label>Date</label>{{ form.date }}</div>
+      <div class="field"><label>Description</label>{{ form.description }}</div>
+      <div class="field"><label>Counterparty</label>{{ form.counterparty }}</div>
+      <div class="field"><label>Kind</label>{{ form.kind }}</div>
+      <div class="field"><label>Category (blank = auto)</label>{{ form.category }}</div>
+      <div class="field"><label>Cash-flow section</label>{{ form.cash_flow_section }}</div>
+      <div class="field"><label>Currency</label>{{ form.currency }}</div>
+      <div class="field"><label>Amount</label>{{ form.amount }}</div>
+    </div>
+    <div style="margin-top:14px"><button class="btn primary" type="submit"><svg width="16" height="16"><use href="#icon-plus"/></svg> Record transaction</button></div>
+  </form>
+</details>
+
+<div class="table-wrap">
+  <table class="rt" data-rt="transactions">
+    <colgroup>
+      <col style="width:96px"/><col style="width:240px"/><col style="width:150px"/><col style="width:90px"/>
+      <col style="width:140px"/><col style="width:70px"/><col style="width:120px"/><col style="width:120px"/><col style="width:60px"/>
+    </colgroup>
+    <thead>
+      <tr><th>Date</th><th>Description</th><th>Counterparty</th><th>Kind</th><th>Category</th><th>Cur</th><th style="text-align:right">Amount</th><th style="text-align:right">Base</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for t in page %}
+      <tr>
+        <td class="mono">{{ t.date|date:"Y-m-d" }}</td>
+        <td title="{{ t.description }}">{{ t.description }}</td>
+        <td class="muted">{{ t.counterparty|default:"—" }}</td>
+        <td><span class="pill {{ t.kind }}">{{ t.kind }}</span></td>
+        <td>{{ t.category }}{% if t.auto_categorized %} <span class="chip auto">auto</span>{% endif %}</td>
+        <td class="mono">{{ t.currency }}</td>
+        <td class="mono" style="text-align:right">{{ t.amount|money:t.currency }}</td>
+        <td class="mono" style="text-align:right">{{ t.amount_base|money:sym }}</td>
+        <td style="text-align:right">
+          <form method="post" action="{% url 'delete_transaction' t.pk %}" class="confirm" data-title="Delete transaction?" data-text="This permanently removes “{{ t.description }}”.">
+            {% csrf_token %}
+            <button class="btn ghost sm" type="submit" title="Delete"><svg width="15" height="15"><use href="#icon-trash"/></svg></button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="muted" style="text-align:center;padding:32px">No transactions in this period.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="pager">
+  <span class="info">Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} total</span>
+  <div class="row">
+    {% if page.has_previous %}<a class="btn sm" href="?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}&k={{ filter_kind }}&q={{ search }}&cat={{ filter_cat }}&page={{ page.previous_page_number }}">Prev</a>{% else %}<button class="btn sm" disabled>Prev</button>{% endif %}
+    {% if page.has_next %}<a class="btn sm" href="?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}&k={{ filter_kind }}&q={{ search }}&cat={{ filter_cat }}&page={{ page.next_page_number }}">Next</a>{% else %}<button class="btn sm" disabled>Next</button>{% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

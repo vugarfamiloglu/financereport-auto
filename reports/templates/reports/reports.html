@@ -1,0 +1,63 @@
+{% extends "reports/base.html" %}
+{% load finance_extras %}
+{% block title %}Reports · FinanceReport Auto{% endblock %}
+
+{% block content %}
+{% with sym=currency_symbol %}
+<div class="view-head">
+  <div>
+    <h1>Report generator</h1>
+    <p>{{ company.name }} · {{ period.label }} · ready to export with logo & signature</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn primary" href="{% url 'export_pdf' %}?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}"><svg width="16" height="16"><use href="#icon-file"/></svg> Generate PDF</a>
+    <a class="btn gold" href="{% url 'export_excel' %}?kind={{ period.kind }}&year={{ period.year }}&index={{ period.index }}"><svg width="16" height="16"><use href="#icon-download"/></svg> Generate Excel</a>
+  </div>
+</div>
+
+<div class="grid two-grid">
+  <div class="card card-pad">
+    <div class="card-head"><h3>Report preview — {{ period.label }}</h3><span class="hint">{{ base_currency }}</span></div>
+    <table class="statement">
+      <tr class="group"><td>Income statement</td><td class="r">{{ sym }}</td></tr>
+      <tr><td>Total income</td><td class="r">{{ report.statement.total_income|money:sym }}</td></tr>
+      <tr><td>Total expense</td><td class="r">{{ report.statement.total_expense|money:sym }}</td></tr>
+      <tr class="total"><td>Net profit before tax</td><td class="r">{{ report.statement.net_before_tax|money:sym }}</td></tr>
+      <tr><td>Tax ({{ report.tax.effective_rate|pct }})</td><td class="r">{{ report.tax.amount|money:sym }}</td></tr>
+      <tr class="grand"><td>Net profit after tax</td><td class="r">{{ report.net_after_tax|money:sym }}</td></tr>
+      <tr class="group"><td>Cash flow</td><td class="r"></td></tr>
+      <tr><td>Operating</td><td class="r">{{ report.cash.operating|money:sym }}</td></tr>
+      <tr><td>Investing</td><td class="r">{{ report.cash.investing|money:sym }}</td></tr>
+      <tr><td>Financing</td><td class="r">{{ report.cash.financing|money:sym }}</td></tr>
+      <tr class="total"><td>Net change in cash</td><td class="r">{{ report.cash.net_change|money:sym }}</td></tr>
+      <tr class="group"><td>Balance sheet</td><td class="r"></td></tr>
+      <tr><td>Total assets</td><td class="r">{{ report.balance.total_assets|money:sym }}</td></tr>
+      <tr><td>Total liabilities</td><td class="r">{{ report.balance.total_liabilities|money:sym }}</td></tr>
+      <tr><td>Total equity</td><td class="r">{{ report.balance.total_equity|money:sym }}</td></tr>
+    </table>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="card-head"><h3>Branding</h3><span class="hint">on every export</span></div>
+      <div class="spread"><span class="muted">Logo</span>{% if company.logo %}<img src="{{ company.logo.url }}" style="height:34px;border-radius:6px" alt="logo"/>{% else %}<a class="chip" href="{% url 'settings' %}">add in settings</a>{% endif %}</div>
+      <div class="spread" style="margin-top:12px"><span class="muted">Signature</span>{% if company.signature %}<img src="{{ company.signature.url }}" style="height:30px" alt="signature"/>{% else %}<a class="chip" href="{% url 'settings' %}">add in settings</a>{% endif %}</div>
+      <div class="spread" style="margin-top:12px"><span class="muted">Signatory</span><b>{{ company.signatory_name|default:"—" }}</b></div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-head"><h3>Recent reports</h3><span class="hint">{{ runs|length }}</span></div>
+      <div class="stack" style="gap:8px">
+        {% for r in runs %}
+        <div class="spread" style="padding:8px 0;border-bottom:1px solid var(--line)">
+          <div><b style="font-size:13.5px">{{ r.period_label }}</b><div class="muted mono" style="font-size:11px">{{ r.fmt|upper }} · {{ r.created_at|date:"M d, H:i" }}</div></div>
+          <span class="mono">{{ r.net_profit_base|money:sym }}</span>
+        </div>
+        {% empty %}
+        <div class="muted" style="font-size:13px">No reports generated yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environment
+.venv/
+venv/
+
+# Django
+data/                 # SQLite db + uploaded media (logo/signature)
+staticfiles/          # collectstatic output
+*.sqlite3
+*.log
+
+# Secrets
+.env
+.env.local
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test & screenshot artifacts
+.playwright-mcp/
+_*.jpeg
+_*.png

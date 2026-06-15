@@ -1,0 +1,67 @@
+{% extends "reports/base.html" %}
+{% block title %}Import · FinanceReport Auto{% endblock %}
+
+{% block content %}
+<div class="view-head">
+  <div>
+    <h1>Import transactions</h1>
+    <p>Upload an Excel or CSV statement — columns are auto-mapped and rows auto-categorized.</p>
+  </div>
+</div>
+
+<div class="grid two-grid">
+  <div class="card card-pad">
+    <form method="post" enctype="multipart/form-data" id="uploadForm">
+      {% csrf_token %}
+      <label class="dropzone" id="dropzone" for="id_file">
+        <svg><use href="#icon-upload"/></svg>
+        <div style="font-weight:600;font-family:var(--font-display);font-size:16px">Drop a spreadsheet here</div>
+        <div class="muted" style="margin-top:4px">or click to browse · .xlsx / .xls / .csv · 15 MB max</div>
+        <div id="fileName" class="mono" style="margin-top:10px;color:var(--green)"></div>
+        <div style="display:none">{{ form.file }}</div>
+      </label>
+      {% if form.file.errors %}<div class="muted" style="color:var(--neg);margin-top:8px">{{ form.file.errors.0 }}</div>{% endif %}
+      <div style="margin-top:16px"><button class="btn primary" type="submit"><svg width="16" height="16"><use href="#icon-upload"/></svg> Import file</button></div>
+    </form>
+
+    {% if result %}
+    <div class="card" style="margin-top:18px;padding:16px;background:var(--surface-2)">
+      <div class="spread"><span class="muted">Imported</span><b class="mono">{{ result.created }}</b></div>
+      <div class="spread" style="margin-top:6px"><span class="muted">Auto-categorized</span><b class="mono">{{ result.auto_categorized }}</b></div>
+      <div class="spread" style="margin-top:6px"><span class="muted">Skipped</span><b class="mono">{{ result.skipped }}</b></div>
+      {% if result.errors %}
+      <div style="margin-top:10px;font-size:12.5px;color:var(--neg)">
+        {% for e in result.errors|slice:":6" %}<div class="mono">{{ e }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-head"><h3>Expected columns</h3><span class="hint">flexible mapping</span></div>
+    <table class="statement">
+      <tr class="group"><td>Column</td><td>Accepted names</td></tr>
+      <tr><td><b>date</b> *</td><td class="muted">date, transaction date, posted</td></tr>
+      <tr><td><b>amount</b> *</td><td class="muted">amount, value, total</td></tr>
+      <tr><td>description</td><td class="muted">description, memo, details</td></tr>
+      <tr><td>kind</td><td class="muted">type, direction (income/expense)</td></tr>
+      <tr><td>category</td><td class="muted">category, account</td></tr>
+      <tr><td>currency</td><td class="muted">currency, ccy</td></tr>
+      <tr><td>counterparty</td><td class="muted">vendor, customer, payee</td></tr>
+    </table>
+    <p class="muted" style="margin-top:12px;font-size:12.5px">* required. A negative amount with no <b>kind</b> column is treated as an expense; positive as income. Missing categories are filled by the smart categorizer.</p>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var dz = document.getElementById('dropzone'), input = document.getElementById('id_file'), name = document.getElementById('fileName');
+    if (!dz || !input) return;
+    input.addEventListener('change', function () { name.textContent = input.files.length ? input.files[0].name : ''; });
+    ['dragover', 'dragenter'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('drag'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('drag'); }); });
+    dz.addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; name.textContent = input.files[0].name; } });
+  })();
+</script>
+{% endblock %}
